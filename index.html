@@ -70,7 +70,7 @@ function gen(){
   try{
     const ff=new FontFace("PuHui","url(font.woff2)",{weight:"600"});await ff.load();document.fonts.add(ff);
     FONT="600 94px PuHui";BASE=646; // checked against base2.png: digit boxes match within 1px
-    document.getElementById("st").innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>按「存成圖片」才會算建議時間<br><span style="color:#bbb">版本 p3-2</span>";
+    document.getElementById("st").innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>按「存成圖片」才會算建議時間<br><span style='color:#bbb'>版本 p3-3</span>";
   }catch(e){document.getElementById("st").textContent="字體沒載入，用的是備用字體"}
   window.READY=true;
   if(window.FORCE)paint(...window.FORCE);else gen();
