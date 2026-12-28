@@ -30,7 +30,18 @@ const IW=1180,IH=808,CL=93,CR=1078,CT=87,CB=725;
 const TX=329,WX=842.5;
 const BOX=[[115,560,430,106],[630,560,425,106]];
 const BLUE="#3B82F6",PINK="#EC4899";
-let FONT="bold 91px Tahoma, sans-serif",BASE=646;
+const BASE=646;
+// digits.png = "0123456789:" from Alibaba PuHuiTi Bold at 94px, the font the real page uses
+const G={"CH":"0123456789:","PAD":20,"BY":110,"H":140,"adv":[55.178,55.178,55.178,55.178,55.178,55.178,55.178,55.178,55.178,55.178,37.506],"xs":[0,96,192,288,384,480,576,672,768,864,960],"cw":[96,96,96,96,96,96,96,96,96,96,78],"K":{"1:":-8.46,"7:":-7.614,":1":-6.58,":7":-4.7}};
+let SPRITE=null;const TINT={};
+function tinted(color){if(TINT[color])return TINT[color];const c=document.createElement("canvas");c.width=SPRITE.width;c.height=SPRITE.height;const x=c.getContext("2d");
+  x.drawImage(SPRITE,0,0);x.globalCompositeOperation="source-in";x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return TINT[color]=c}
+function drawNum(ctx,s,cx,base,color){
+  const idx=[...s].map(ch=>G.CH.indexOf(ch));let w=0;
+  idx.forEach((k,i)=>{w+=G.adv[k];if(i)w+=G.K[s[i-1]+s[i]]||0});
+  let x=cx-w/2;const sp=tinted(color);
+  idx.forEach((k,i)=>{if(i)x+=G.K[s[i-1]+s[i]]||0;ctx.drawImage(sp,G.xs[k],0,G.cw[k],G.H,x-G.PAD,base-G.BY,G.cw[k],G.H);x+=G.adv[k]});
+}
 let img=null,ICCP=null,url=null,lastBlob=null;
 const full=document.createElement("canvas");full.width=IW;full.height=IH;
 const fx=full.getContext("2d"),cv=document.createElement("canvas"),cx=cv.getContext("2d");
@@ -50,9 +61,7 @@ function paint(t,w,crop){
   LAST={t,w};
   fx.clearRect(0,0,IW,IH);fx.drawImage(img,0,0);
   fx.fillStyle="#fff";for(const b of BOX)fx.fillRect(b[0],b[1],b[2],b[3]);
-  fx.font=FONT;fx.textAlign="center";fx.textBaseline="alphabetic";
-  fx.fillStyle=BLUE;fx.fillText(t,TX,BASE);
-  fx.fillStyle=PINK;fx.fillText(w,WX,BASE);
+  drawNum(fx,t,TX,BASE,BLUE);drawNum(fx,w,WX,BASE,PINK);
   // crop like a person would: random margins around the card
   const c=crop||{l:ri(12,88),r:ri(12,96),t:ri(12,82),b:ri(12,78)};
   const x0=Math.max(0,CL-c.l),x1=Math.min(IW,CR+1+c.r),y0=Math.max(0,CT-c.t),y1=Math.min(IH,CB+1+c.b);
@@ -64,14 +73,18 @@ function gen(){
   paint(String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"),String(w));
 }
 (async()=>{
-  const raw=new Uint8Array(await (await fetch("base2.png?v=p3")).arrayBuffer());
-  ICCP=(chunks(raw).find(c=>c.t==="iCCP")||{}).b||null;
-  img=await createImageBitmap(new Blob([raw],{type:"image/png"}),{colorSpaceConversion:"none"});
+  const st=document.getElementById("st");
   try{
-    const ff=new FontFace("PuHui","url(font.woff2)",{weight:"600"});await ff.load();document.fonts.add(ff);
-    FONT="600 94px PuHui";BASE=646; // checked against base2.png: digit boxes match within 1px
-    document.getElementById("st").innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>按「存成圖片」才會算建議時間<br><span style='color:#bbb'>版本 p3-3</span>";
-  }catch(e){document.getElementById("st").textContent="字體沒載入，用的是備用字體"}
+    st.textContent="載入底圖⋯";
+    const raw=new Uint8Array(await (await fetch("base2.png?v=p3")).arrayBuffer());
+    ICCP=(chunks(raw).find(c=>c.t==="iCCP")||{}).b||null;
+    const blob=new Blob([raw],{type:"image/png"});
+    try{img=await createImageBitmap(blob,{colorSpaceConversion:"none"})}
+    catch(e){ICCP=null;img=await createImageBitmap(blob)}
+    st.textContent="載入數字⋯";
+    SPRITE=await createImageBitmap(await (await fetch("digits.png?v=1")).blob());
+    st.innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>按「存成圖片」才會算建議時間<br><span style='color:#bbb'>版本 g1</span>";
+  }catch(e){st.textContent="載入失敗："+e.message+"，重新整理試試";return}
   window.READY=true;
   if(window.FORCE)paint(...window.FORCE);else gen();
   document.getElementById("go").disabled=false;document.getElementById("dl").disabled=false;
