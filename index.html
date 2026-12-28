@@ -21,7 +21,7 @@ button:disabled{opacity:.5}
 </head>
 <body>
 <img id="out" alt="">
-<div class="row"><button id="go" disabled>換一組</button><button id="dl" class="alt" disabled>存成圖片</button></div>
+<div class="row"><button id="go" disabled>換一組</button><button id="cp" class="alt" disabled>複製圖片</button><button id="dl" class="alt" disabled>存成圖片</button></div>
 <div class="next" id="next" hidden></div>
 <div class="hint" id="st">載入中⋯</div>
 <script>
@@ -83,11 +83,11 @@ function gen(){
     catch(e){ICCP=null;img=await createImageBitmap(blob)}
     st.textContent="載入數字⋯";
     SPRITE=await createImageBitmap(await (await fetch("digits.png?v=1")).blob());
-    st.innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>按「存成圖片」才會算建議時間<br><span style='color:#bbb'>版本 g1</span>";
+    st.innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>按「複製」或「存成圖片」才會算建議時間<br><span style='color:#bbb'>版本 g2</span>";
   }catch(e){st.textContent="載入失敗："+e.message+"，重新整理試試";return}
   window.READY=true;
   if(window.FORCE)paint(...window.FORCE);else gen();
-  document.getElementById("go").disabled=false;document.getElementById("dl").disabled=false;
+  document.getElementById("go").disabled=false;document.getElementById("cp").disabled=false;document.getElementById("dl").disabled=false;
 })();
 document.getElementById("go").onclick=gen;
 const hm=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
@@ -96,10 +96,18 @@ function showNext(rec){
   el.innerHTML="上一張 "+rec.saved+" 存的（"+rec.t+"，"+rec.w+" 個）<br>建議這個時間截圖<b>"+rec.next+"</b>";
 }
 try{showNext(JSON.parse(localStorage.getItem("cardNext")))}catch(e){}
-document.getElementById("dl").onclick=()=>{if(!lastBlob)return;
+function record(){
   const now=new Date(),mins=parseInt(LAST.t.split(":")[0],10)+1;
   const rec={saved:hm(now),t:LAST.t,w:LAST.w,next:hm(new Date(now.getTime()+mins*60000))};
-  localStorage.setItem("cardNext",JSON.stringify(rec));showNext(rec);const a=document.createElement("a");a.download="IMG_"+Date.now()+".png";a.href=url;a.click()};
+  localStorage.setItem("cardNext",JSON.stringify(rec));showNext(rec);
+}
+document.getElementById("cp").onclick=async()=>{if(!lastBlob)return;const b=document.getElementById("cp");
+  try{await navigator.clipboard.write([new ClipboardItem({"image/png":lastBlob})]);record();b.textContent="已複製 ✓"}
+  catch(e){b.textContent="不能複製";alert("這個瀏覽器不讓網頁複製圖片，請改用長按圖片或「存成圖片」。\n("+e.message+")")}
+  setTimeout(()=>b.textContent="複製圖片",1800);
+};
+document.getElementById("dl").onclick=()=>{if(!lastBlob)return;
+  record();const a=document.createElement("a");a.download="IMG_"+Date.now()+".png";a.href=url;a.click()};
 </script>
 </body>
 </html>
