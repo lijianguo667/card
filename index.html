@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Card</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f2f2f2;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px;gap:14px}
+canvas{width:100%;max-width:540px;height:auto;display:block;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.15);background:#fff}
+.row{display:flex;gap:10px;width:100%;max-width:540px}
+button{flex:1;font:inherit;padding:13px;font-size:17px;font-weight:700;border:none;border-radius:11px;background:#3B82F6;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#3B82F6;border:1px solid #cfe0f8}
+button:active{opacity:.75}
+button:disabled{opacity:.5}
+.hint{font-size:12px;color:#999;text-align:center;line-height:1.7}
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="694"></canvas>
+<div class="row"><button id="go" disabled>換一組</button><button id="dl" class="alt" disabled>存成圖片</button></div>
+<div class="hint" id="st">載入中⋯</div>
+<script>
+const cv=document.getElementById("cv"),cx=cv.getContext("2d");
+const TX=286,WX=800.5,BOX=[[140,505,291,108],[720,505,166,108]];
+let FONT="bold 89.4px Tahoma, sans-serif",BASE=591;
+const img=new Image();
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function paint(t,w){
+  cx.clearRect(0,0,1080,694);cx.drawImage(img,0,0);
+  cx.fillStyle="#fff";for(const b of BOX)cx.fillRect(b[0],b[1],b[2],b[3]);
+  cx.font=FONT;cx.textAlign="center";cx.textBaseline="alphabetic";
+  cx.fillStyle="#0B84FE";cx.fillText(t,TX,BASE);
+  cx.fillStyle="#FF329B";cx.fillText(w,WX,BASE);
+}
+function gen(){
+  const w=ri(20,35);let s=0;for(let i=0;i<w;i++)s+=ri(20,30);s+=ri(-20,20);
+  paint(String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"),String(w));
+}
+function bottomOf(size){
+  const c=document.createElement("canvas");c.width=600;c.height=300;const x=c.getContext("2d",{willReadFrequently:true});
+  x.fillStyle="#fff";x.fillRect(0,0,600,300);x.font="600 "+size+"px PuHui";x.fillStyle="#000";x.textBaseline="alphabetic";x.fillText("00:49",10,200);
+  const d=x.getImageData(0,0,600,300).data;let a=1e9,b=-1;
+  for(let y=0;y<300;y++)for(let i=0;i<600;i++)if(d[(y*600+i)*4]<128){if(y<a)a=y;b=y}
+  return {h:b-a+1,bot:b};
+}
+(async()=>{
+  img.src="base.png";await img.decode();
+  try{
+    const ff=new FontFace("PuHui","url(font.woff2)",{weight:"600"});await ff.load();document.fonts.add(ff);
+    let s=95,r=bottomOf(s);for(let k=0;k<8&&r.h>0;k++){s=s*68/r.h;r=bottomOf(s);if(Math.abs(r.h-68)<.4)break}
+    FONT="600 "+s.toFixed(1)+"px PuHui";BASE=592+(200-r.bot);
+    document.getElementById("st").innerHTML="單詞 20–35，每個 20–30 秒<br>圖片可以長按儲存";
+  }catch(e){document.getElementById("st").textContent="字體沒載入，用的是備用字體"}
+  window.READY=true;
+  if(window.FORCE)paint(...window.FORCE);else gen();
+  document.getElementById("go").disabled=false;document.getElementById("dl").disabled=false;
+})();
+document.getElementById("go").onclick=gen;
+document.getElementById("dl").onclick=()=>{const a=document.createElement("a");a.download="IMG_"+Date.now()+".png";a.href=cv.toDataURL("image/png");a.click()};
+</script>
+</body>
+</html>
