@@ -14,12 +14,15 @@ button{flex:1;font:inherit;padding:13px;font-size:17px;font-weight:700;border:no
 button.alt{background:#fff;color:#3B82F6;border:1px solid #cfe0f8}
 button:active{opacity:.75}
 button:disabled{opacity:.5}
+.next{width:100%;max-width:540px;background:#fff;border-radius:12px;padding:14px;text-align:center;font-size:15px;color:#333;line-height:1.6}
+.next b{font-size:30px;color:#3B82F6;display:block}
 .hint{font-size:12px;color:#888;text-align:center;line-height:1.7}
 </style>
 </head>
 <body>
 <img id="out" alt="">
 <div class="row"><button id="go" disabled>換一組</button><button id="dl" class="alt" disabled>存成圖片</button></div>
+<div class="next" id="next" hidden></div>
 <div class="hint" id="st">載入中⋯</div>
 <script>
 // base2.png is 1180x808; card content spans x 93..1078, y 87..725
@@ -42,7 +45,9 @@ async function withProfile(blob){
 }
 function show(){cv.toBlob(async b=>{lastBlob=await withProfile(b);if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(lastBlob);document.getElementById("out").src=url},"image/png")}
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+let LAST=null;
 function paint(t,w,crop){
+  LAST={t,w};
   fx.clearRect(0,0,IW,IH);fx.drawImage(img,0,0);
   fx.fillStyle="#fff";for(const b of BOX)fx.fillRect(b[0],b[1],b[2],b[3]);
   fx.font=FONT;fx.textAlign="center";fx.textBaseline="alphabetic";
@@ -65,14 +70,23 @@ function gen(){
   try{
     const ff=new FontFace("PuHui","url(font.woff2)",{weight:"600"});await ff.load();document.fonts.add(ff);
     FONT="600 94px PuHui";BASE=646; // checked against base2.png: digit boxes match within 1px
-    document.getElementById("st").innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>圖片可以長按儲存";
+    document.getElementById("st").innerHTML="單詞 20–35，每個 20–30 秒，每次裁切都不一樣<br>按「存成圖片」才會算建議時間";
   }catch(e){document.getElementById("st").textContent="字體沒載入，用的是備用字體"}
   window.READY=true;
   if(window.FORCE)paint(...window.FORCE);else gen();
   document.getElementById("go").disabled=false;document.getElementById("dl").disabled=false;
 })();
 document.getElementById("go").onclick=gen;
-document.getElementById("dl").onclick=()=>{if(!lastBlob)return;const a=document.createElement("a");a.download="IMG_"+Date.now()+".png";a.href=url;a.click()};
+const hm=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+function showNext(rec){
+  if(!rec)return;const el=document.getElementById("next");el.hidden=false;
+  el.innerHTML="上一張 "+rec.saved+" 存的（"+rec.t+"，"+rec.w+" 個）<br>建議這個時間截圖<b>"+rec.next+"</b>";
+}
+try{showNext(JSON.parse(localStorage.getItem("cardNext")))}catch(e){}
+document.getElementById("dl").onclick=()=>{if(!lastBlob)return;
+  const now=new Date(),mins=parseInt(LAST.t.split(":")[0],10)+1;
+  const rec={saved:hm(now),t:LAST.t,w:LAST.w,next:hm(new Date(now.getTime()+mins*60000))};
+  localStorage.setItem("cardNext",JSON.stringify(rec));showNext(rec);const a=document.createElement("a");a.download="IMG_"+Date.now()+".png";a.href=url;a.click()};
 </script>
 </body>
 </html>
