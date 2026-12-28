@@ -59,7 +59,7 @@ function gen(){
   paint(String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"),String(w));
 }
 (async()=>{
-  const raw=new Uint8Array(await (await fetch("base2.png")).arrayBuffer());
+  const raw=new Uint8Array(await (await fetch("base2.png?v=p3")).arrayBuffer());
   ICCP=(chunks(raw).find(c=>c.t==="iCCP")||{}).b||null;
   img=await createImageBitmap(new Blob([raw],{type:"image/png"}),{colorSpaceConversion:"none"});
   try{
